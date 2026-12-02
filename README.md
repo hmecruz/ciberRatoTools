@@ -1,155 +1,108 @@
+# CiberRato Robot Agents
 
-# CiberRato Robot Simulation Environment <br/> Universidade de Aveiro / IEETA 
+Python agents that drive a simulated robot through unknown mazes: control, mapping, planning and localization.
 
-## Information
+![Python](https://img.shields.io/badge/Python-agents-3776AB?logo=python&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white)
+![Qt](https://img.shields.io/badge/Simulator-C%2B%2B%20%2F%20Qt%205-41CD52?logo=qt&logoColor=white)
 
-CiberRato Robot Simulation Environment simulates the movement
-of robots inside a labyrinth.  Robots objective is to go from their
-starting position to beacon area and then return to their start position.
+## About
 
-The MicroRato competition
-[http://microrato.ua.pt/], held annually at Aveiro University, 
-uses these these tools for its Explorer league.
+These agents were built for the Mobile and Intelligent Robotics course at the University of Aveiro (RMI 2024/25).
+They run in the CiberRato simulator. The team finished **1st overall** in the course competition: first in three of
+the four challenges and second in the other.
 
-## Contents
+This repository is a fork of the simulator. The agents live in `agent/`.
 
-* simulator -           The simulator source code
-* Viewer -              The Visualizer source code
-* logplayer -           The logplayer source code
-* GUISample -           Graphical robot agent (C++) source code
-* robsample -           robot agent (C) source code
-* jClient -             robot agent (Java) source code
-* pClient -             robot agent (Python) source code
-* Labs -                examples of labyrinths used in previous competitions
-* startAll -            script that runs the simulator, the visualizer and 5 GUISamples
-* startSimViewer -      script that runs the simulator and the Viewer
+## Screenshots
 
+Recorded headless in the course's 2024/25 labs.
 
-Additionally, this repository contains an **agent developed for four competition challenges** (see [Challenges](#challenges)).  
+![Challenge 1 at the end of the run](docs/c1-control.png)
 
----
+<sub>Challenge 1 at the end of the run: 2,580 points with 2 collisions.</sub>
 
-## Installation  
+![Challenge 3 exploring the maze](docs/c3-planning.png)
 
-The source code was compiled with **gcc/g++ (v9.3.0)** using **Qt libraries (v5.12.8)** on **Ubuntu 20.04**.  
+<sub>Challenge 3, exploring the maze to find the target spots.</sub>
 
-### 1. Install dependencies  
+![Challenge 4 after exploring the maze](docs/c4-localization.png)
+
+<sub>Challenge 4, after exploring the whole maze without GPS and without a collision.</sub>
+
+## Features
+
+- Wall-following control with two PD controllers on the infrared sensors.
+- Maze mapping cell by cell, with BFS to the nearest unexplored area.
+- Shortest closed route through the target spots, computed with BFS.
+- Localization without GPS: dead reckoning, a Kalman filter on the compass and wall recalibration.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Agent in Python] -- "commands, UDP 6000" --> S[Simulator]
+    S -- sensor readings --> A
+    S --> V[Viewer]
+    A --> M[.map file]
+    A --> P[.path file]
+```
+
+| Challenge | Task | Approach | Output |
+|---|---|---|---|
+| C1. Control | lap an unknown circuit fast, without touching the walls | Two PD controllers on the infrared sensors: one sets the speed from the front sensor, the other steers from the left and right ones. Thresholds on the same readings detect intersections. | none |
+| C2. Mapping | explore an unknown maze and record it | Moves cell by cell with GPS and compass, records the walls and heads for the next unvisited neighbour. When boxed in, BFS finds the nearest known cell with unexplored neighbours. | `<outfile>.map` |
+| C3. Planning | find the target spots and the shortest closed route through them | Explores like C2 and finds two targets with the ground sensor. BFS computes the route start, target 1, target 2, start. Exploration stops once the route through known cells is as short as the best possible one. | `<outfile>.path` |
+| C4. Localization, mapping and planning | the same without GPS, with noisy sensors | Dead reckoning from the motor commands, a Kalman filter on the compass, and a recalibration against a wall every 30 cells. A planner picks the cheapest tour through the beacons. | both |
+
+## Getting started
+
+### Prerequisites
+
+- gcc, CMake and Qt 5 to build the simulator
+- Python 3 for the agents
+
+### Build the simulator
 
 ```bash
 sudo apt-get install build-essential cmake qtmultimedia5-dev
-```
-
-### 2. Build the simulation environment
-
-```bash
-mkdir build
-cd build
+mkdir build && cd build
 cmake ..
 make
 ```
 
-### Start the Challenge-Specific Viewer
+### Run a challenge
+
+Start the simulator and viewer, then the agent in a second terminal:
+
 ```bash
-./startC1
-./startC2
-./startC3
-./startC4
+pip install -r requirements.txt      # from the repository root
+./startC2                            # simulator and viewer (startC1 to startC4)
+cd agent/C2
+python3 main.py --outfile maze       # options: --host --pos --robname --map --outfile
 ```
 
-## Running the Developed Agent
-My developed agent can be found in the agent/ folder. It was used in four challenges of the MicroRato competition, where I achieved:
+For challenge 4, `run.sh` runs the agent from a `venv/` (create it with `build.sh`) and copies the `.map` and
+`.path` files to the repository root.
 
-- **Challenge 1** – 🥈 2nd place  
-- **Challenge 2** – 🥇 1st place  
-- **Challenge 3** – 🥈 2nd place  
-- **Challenge 4** – 🥈 2nd place
+> [!NOTE]
+> `agent/C4/robot.py` ships with `DEBUG = True`, a tuning mode that logs extra data and can fail at start.
+> Set it to `False` for a normal run.
 
-### Setup
-#### 1. Create and activate a Python virtual environment:
-```bash
-python3 -m venv venv
-source venv/bin/activate   # Linux / macOS
-venv\\Scripts\\activate      # Windows
-```
+The challenge descriptions and the final presentation are in `challenge/`.
 
-#### 2. Install Python requirements:
-```bash
-pip install -r requirements.txt
-```
+## The simulator
 
-#### Run a Challenge:
-Navigate to the corresponding challenge directory (C1, C2, C3, or C4) and run:
-```bash
-python main.py
-```
+CiberRato simulates robots moving through a labyrinth. The MicroRato competition, held every year at the University
+of Aveiro, uses it for its Explorer league.
 
-⚠️ Important: You must be inside the specific challenge directory to start it. The challenges can be found at agent/C#/.
+| Directory | Contents |
+|---|---|
+| `simulator/` | simulator source |
+| `Viewer/` | visualizer source |
+| `logplayer/` | log player source |
+| `GUISample/`, `robsample/`, `jClient/`, `pClient/` | sample agents in C++, C, Java and Python |
+| `Labs/` | labyrinths from past competitions, including `rmi-2425` |
 
-
-## Challenges
-
-### Challenge 1 – Control
-**Objective:** Control the robot’s movement through an unknown closed circuit as fast as possible, avoiding wall collisions.
-
-### Challenge 2 – Mapping
-**Objective:** Explore an unknown maze and extract its map.
-
-### Challenge 3 – Planning
-**Objective:** Explore an unknown maze, locate multiple target spots, and compute the shortest closed path visiting all spots, starting and ending at the starting position.
-
-### Challenge 4 – Localization, Mapping & Planning
-
-#### Localization
-- Navigate and localize the robot in an unknown maze using only noisy sensors (motors, compass, obstacle, beacon).  
-- No GPS available; collisions are penalized.
-
-#### Mapping
-- Explore the maze, extract the map, and identify all target spots.  
-- The agent must return to the starting spot after mapping.
-
-#### Planning
-- Compute a minimal-cost closed path visiting all target spots, starting and ending at the starting position.  
-- Noise parameters are specified in `C4-config.xml`.
-
----
-
-## Additional Resources
-**Presentations & Challenge Descriptions:**
-
-- `challenges/presentation.pdf`  
-- `challenges/challgenge_c1_c2_c3.pdf`  
-- `challenges/challgenge_c4.pdf`
-
-## Authors
-
-* Nuno Lau,
-  University of Aveiro,
-  nunolau@ua.pt
-
-* Artur C. Pereira,
-  University of Aveiro,
-  artur@ua.pt
-
-* Andreia Melo,
-  University of Aveiro,
-  abmelo@criticalsoftware.com
-
-* Antonio Neves,
-  University of Aveiro,
-  an@ua.pt
-
-* Joao Figueiredo,
-  University of Aveiro
-  joao.figueiredo@ieeta.pt
-
-* Miguel Rodrigues,
-  University of Aveiro,
-  miguel.rodrigues@ua.pt
-
-* Eurico Pedrosa,
-  University of Aveiro,
-  efp@ua.pt
-
- Copyright (C) 2001-2024 Universidade de Aveiro
-
-
+Simulator by Nuno Lau, Artur C. Pereira, Andreia Melo, Antonio Neves, Joao Figueiredo, Miguel Rodrigues and Eurico
+Pedrosa. Copyright (C) 2001-2024 Universidade de Aveiro.
